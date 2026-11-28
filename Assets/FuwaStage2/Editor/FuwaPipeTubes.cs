@@ -154,4 +154,37 @@ public static class FuwaPipeTubes
     }
     static int FuwaMaterialMergeRevert() { var m = typeof(FuwaMaterialMerge).GetMethod("Revert", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static); return m != null ? (int)m.Invoke(null, null) : -1; }
     static string FuwaMaterialMergeRun() { return FuwaMaterialMerge.Run(false); }
+
+    // 2026-11-29 てじゃ「青い液体送ってるパイプの接続部がきれてる」「直線だしグッと頂点ひっぱってごまかせないもんかな」
+    //  タンクの管（TankPipe*）のタンクがわのはしが、入口の輪（PipeInlet）のすぐ先 13cm で止まっていて、タンクの壁との間に切れ目が見えた
+    //  → 入口の輪より先（タンクがわ）にある頂点（はしの輪＋ふた）を、管の向きに TankEndExtend m のばす。いま使っている管（色まとめ後の VC_… も）をそのまま直す
+    public static float TankEndExtend = 0.35f;
+    [MenuItem("FuwaCourse/ステージ2/2-4 タンクの管のはしをタンクの中までのばす")]
+    static void MenuExtendTankEnds() { Debug.Log(ExtendTankEnds()); }
+    public static string ExtendTankEnds()
+    {
+        var r = GameObject.Find("FuwaCourse2_4"); if (!r) return "FuwaCourse2_4 がない";
+        var tanks = r.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.name == "TankBody").ToList();
+        var log = new List<string>();
+        foreach (var holder in r.GetComponentsInChildren<Transform>(true).Where(x => x.name.StartsWith("TankPipe")))
+        {
+            var tube = holder.Find("PipeTube"); var inl = holder.Find("PipeInlet"); if (!tube || !inl) continue;
+            var mf = tube.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue;
+            var p = inl.GetComponent<Renderer>().bounds.center; var ax = inl.up.normalized;
+            var tank = tanks.OrderBy(t => (t.bounds.center - p).sqrMagnitude).FirstOrDefault(); if (!tank) continue;
+            var dir = Vector3.Dot(tank.bounds.center - p, ax) > 0f ? ax : -ax;
+            var m = mf.sharedMesh; var vs = m.vertices; int n = 0;
+            if (vs.Any(v => { var d = tube.TransformPoint(v) - p; float a = Vector3.Dot(d, dir); return a > 0.25f && a < 1.2f && (d - dir * a).magnitude < 0.4f; })) { log.Add(holder.name + " のばし済み"); continue; }   // 2回かけない
+            for (int i = 0; i < vs.Length; i++)
+            {
+                var w = tube.TransformPoint(vs[i]); var d = w - p; float along = Vector3.Dot(d, dir); float perp = (d - dir * along).magnitude;
+                if (along > 0.06f && along < 0.6f && perp < 0.4f) { vs[i] = tube.InverseTransformPoint(w + dir * TankEndExtend); n++; }
+            }
+            if (n == 0) continue;
+            Undo.RecordObject(m, "pipe end"); m.vertices = vs; m.RecalculateBounds(); EditorUtility.SetDirty(m);
+            log.Add(holder.name + " " + n + "点");
+        }
+        AssetDatabase.SaveAssets();
+        return "[タンクの管のはし] " + string.Join("・", log);
+    }
 }
