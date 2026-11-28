@@ -2032,6 +2032,7 @@ public static class FuwaCourse2_5Builder
     // 広場の出口（床のふちの 0.4 手前）から、橋の欄干の外のはしが床の円にのる所まで
     static float PlazaBridgeAdvance() { float xo = BridgeHW + 0.27f; return Mathf.Sqrt(Mathf.Max(0f, PlazaR * PlazaR - xo * xo)) - (PlazaR - 0.4f); }
     public static float ParapetSink = 0.15f;
+    public static float ParapetIn = 0f;
     static void ArchBridge(float len, float rise, bool pits, float[] windsAt, bool stubGap = false, bool noFirstPier = false, bool ruinEnd = false)
     {
         float hw0 = HW; HW = BridgeHW;
@@ -2272,6 +2273,8 @@ public static class FuwaCourse2_5Builder
             MeshObj(isl, "BridgeTrim", SaveMesh(bn + "_Trim", rv, rt), terraD, Vector3.zero, 0, true);
             if (av.Count > 0) MeshObj(isl, "BridgeRing", SaveMesh(bn + "_Ring", av, at), FuwaStage2WaterTest.ToonMat("Ruins_ArchRing", ArchRingCol), Vector3.zero, 0, true);
         }
+        // 2026-11-29 てじゃ「一番最初の端の横の部分、奥側から見ると断面がZファイト」：欄干の内がわの面が道のはしより 1cm 内に入っていて、
+        //  欄干の端の面が穴の断面・道の端の面と同じ平面で重なっていた → 内がわの面を道のはし（HW）ちょうどに（ParapetIn=0）
         // 欄干：2m ほどの区切りごとに低い壁＋笠石。ところどころ崩れて切れている（橋の両はしはつなぐ）。gapPlusX の所は道の外へ橋の残骸がつながるのであけておく
         {
             var rnd = new System.Random(Mathf.RoundToInt(len * 37f + rise * 11f));
@@ -2304,7 +2307,7 @@ public static class FuwaCourse2_5Builder
                                 ee[k] = Mathf.Lerp(0.04f + 0.08f * (float)rnd.NextDouble(), hgtB, u * u) + (u < 0.95f ? ((float)rnd.NextDouble() - 0.5f) * 0.08f : 0f) + ParapetSink;
                                 dd[k] = 0f;   // 前後のずれはなし（うすい板がはみ出して見えた）
                             }
-                            FieldSlab(bvv, btt, new Vector3(sx * (HW + 0.1f), DeckY(sp.x) - ParapetSink, sp.x), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, aa, ee, dd, -0.11f, 0.11f);
+                            FieldSlab(bvv, btt, new Vector3(sx * (HW + ParapetIn + 0.11f), DeckY(sp.x) - ParapetSink, sp.x), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, aa, ee, dd, -0.11f, 0.11f);
                         }
                         continue;
                     }
@@ -2315,7 +2318,7 @@ public static class FuwaCourse2_5Builder
                         var w = Box(isl, "ParapetCol", new Vector3(sx * (HW + 0.1f), DeckY(zm) + hgt / 2f, zm), new Vector3(0.22f, hgt, L), null, 0);
                         w.transform.localRotation = Quaternion.Euler(ang, 0f, 0f); Object.DestroyImmediate(w.GetComponent<MeshRenderer>()); Object.DestroyImmediate(w.GetComponent<MeshFilter>());
                         // 2026-11-15 てじゃ「クリスタル広場後の橋にスキマ」：道の板のふちは面取りで少し低く、欄干の下のはしとの間から外（空）が見えた → 欄干の壁を道の中まで（ParapetSink）下げる
-                        FieldSlab(pvv, ptt, new Vector3(sx * (HW + 0.1f), DeckY(za) - ParapetSink, za), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, new[] { 0f, zb - za }, new[] { hgt + ParapetSink, hgt + ParapetSink }, new[] { 0f, 0f }, -0.11f, 0.11f);
+                        FieldSlab(pvv, ptt, new Vector3(sx * (HW + ParapetIn + 0.11f), DeckY(za) - ParapetSink, za), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, new[] { 0f, zb - za }, new[] { hgt + ParapetSink, hgt + ParapetSink }, new[] { 0f, 0f }, -0.11f, 0.11f);
                         if (CapBevel) capSpans.Add(new Vector3(sx, za, zb));
                         else FieldSlab(cvv, ctt, new Vector3(sx * (HW + 0.1f), DeckY(za) + hgt, za), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, new[] { 0f, zb - za }, new[] { 0.1f, 0.1f }, new[] { 0f, 0f }, -0.16f, 0.16f);
                     }
@@ -2331,7 +2334,7 @@ public static class FuwaCourse2_5Builder
                         }
                         ee[0] = hgt; if (!rampEnd) ee[nn - 1] = hgt;
                         for (int k = 0; k < nn; k++) ee[k] += ParapetSink;
-                        FieldSlab(bvv, btt, new Vector3(sx * (HW + 0.1f), DeckY(za) - ParapetSink, za), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, aa, ee, dd, -0.11f, 0.11f);
+                        FieldSlab(bvv, btt, new Vector3(sx * (HW + ParapetIn + 0.11f), DeckY(za) - ParapetSink, za), new Vector3(0f, rise / len, 1f), Vector3.up, Vector3.right, aa, ee, dd, -0.11f, 0.11f);
                         if (Pebbles) for (int k = 0; k < 3; k++)
                         {
                             float rz = za + L * (0.3f + 0.4f * (float)rnd.NextDouble());
@@ -3216,6 +3219,7 @@ public static class FuwaCourse2_5Builder
     //  まっすぐで広い石だたみ（StoneCols×1.2m）のタイルが崩れ落ちて、残った所がくねくねの飛び石ルート。石はふつうの四角
     //  ルートのまん中 m(r) が左右にゆれる（sin＋ゆらぎ）。各列 1〜2 マス、前の列と辺で接する。はしの列は道のはば分
     public static int StoneCols = 4, StoneGapEvery = 3, StoneGapRows = 1; public static float StonePeriod = 6f, StoneCell = 2.2f, StoneGapLen = 2.2f;   // 2026-11-13 てじゃ「（切れ目 2.2m が）ちょうどいい、マス目全部これに」→ 1マス 2.2m（はば 4マス 8.8m）   // 切れ目の長さ：1.5m はダッシュで越えられる、3m は届かない（てじゃ）→ 2.2m   // 2026-11-13 てじゃ「ちょっぴり1マスを大きく」1.2 → 1.5（はば 6×1.2 → 5×1.5）   // 切れ目：石 StoneGapEvery 列ごとに StoneGapRows 列まるごと穴
+    public static float StoneColPadZ = 0.15f, StoneColPadX = 0.10f;
     static void Stones(string tag, float len)
     {
         int cols = StoneCols; float cw = StoneCell, hwF = cols * cw / 2f;
@@ -3254,6 +3258,8 @@ public static class FuwaCourse2_5Builder
                 if (!solid[c]) continue;
                 var sc3 = new Vector3(-hwF + cw * (c + 0.5f), y - 0.3f, zc + rl * 0.5f); var ss3 = new Vector3(cw - 0.04f, 0.6f, rl - 0.04f);
                 var sb = Box(g, "Stone", sc3, ss3, r % 2 == 0 ? pathA : pathB, pathLayer);
+                {   // 2026-11-29 てじゃ「判定だけちょっと伸ばしたら理不尽感へるかな」→ 当たりだけ前後 15cm・左右 10cm 大きく（見た目はそのまま）
+                    var bc = sb.GetComponent<BoxCollider>(); if (bc) bc.size = new Vector3(1f + 2f * StoneColPadX / ss3.x, 1f, 1f + 2f * StoneColPadZ / ss3.z); }
                 if (StoneLook)
                 {   // 2026-11-15 見た目クオリティ（2）：ただの箱 → 上のふちを面取りした石の板＋下にゴツゴツの岩（当たりは前の箱のまま）
                     Object.DestroyImmediate(sb.GetComponent<MeshRenderer>()); Object.DestroyImmediate(sb.GetComponent<MeshFilter>());
@@ -5690,6 +5696,7 @@ public static class FuwaCourse2_5Builder
         AssetDatabase.SaveAssets();
         Debug.Log("クリスタルの法線をそろえた：" + n + " メッシュ");
     }
+    public static float CrystalAuraPush = 0.8f;
     static Material CrystalMat()
     {
         var m = FxMat("Ruins_CrystalFacet", "Fuwa/Crystal");
@@ -5699,6 +5706,7 @@ public static class FuwaCourse2_5Builder
     }
 
     // 祭壇：八角形の3段（角が少し欠けた不ぞろいな形）、中段の上にルーンの溝（溝の底は rune で光る）、上の段にクリスタルを支えていた石の爪
+    public static float AltarClawSink = 0.05f;
     static (Mesh stone, Mesh rune) AltarMesh(string name)
     {
         var v = new List<Vector3>(); var t = new List<int>();
@@ -5752,14 +5760,14 @@ public static class FuwaCourse2_5Builder
             var outw = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var tan = new Vector3(-outw.z, 0f, outw.x);
             bool broken = k == 2;
             float h = broken ? 0.4f : 0.8f + 0.12f * (float)rnd.NextDouble();   // クリスタルにはふれない（浮いている感じを残す）
-            var b = outw * 0.74f + Vector3.up * 0.84f;
+            var b = outw * 0.74f + Vector3.up * (0.84f - AltarClawSink);   // 2026-11-29 てじゃ「クリスタルの台座、下から見ると穴がある」→ 爪の底にふた（爪の外がわは段のふちからはみ出していて、底なしの中が見えた）＋少し段にうめる
             var top = outw * (broken ? 0.68f : 0.5f) + Vector3.up * (0.84f + h);
             float w0 = 0.16f, w1 = broken ? 0.13f : 0.05f, d0 = 0.2f, d1 = broken ? 0.16f : 0.07f;
             var q = new Vector3[8];
             q[0] = b - tan * w0 - outw * d0; q[1] = b + tan * w0 - outw * d0; q[2] = b + tan * w0 + outw * d0; q[3] = b - tan * w0 + outw * d0;
             q[4] = top - tan * w1 - outw * d1; q[5] = top + tan * w1 - outw * d1; q[6] = top + tan * w1 + outw * d1; q[7] = top - tan * w1 + outw * d1;
             var cen = (b + top) * 0.5f;
-            int[][] faces = { new[] { 0, 1, 5, 4 }, new[] { 1, 2, 6, 5 }, new[] { 2, 3, 7, 6 }, new[] { 3, 0, 4, 7 }, new[] { 4, 5, 6, 7 } };
+            int[][] faces = { new[] { 0, 1, 5, 4 }, new[] { 1, 2, 6, 5 }, new[] { 2, 3, 7, 6 }, new[] { 3, 0, 4, 7 }, new[] { 4, 5, 6, 7 }, new[] { 3, 2, 1, 0 } };
             foreach (var fc in faces)
             {
                 var fcen = (q[fc[0]] + q[fc[1]] + q[fc[2]] + q[fc[3]]) * 0.25f;
@@ -6283,7 +6291,7 @@ public static class FuwaCourse2_5Builder
             crystalRends.Add(sh.GetComponent<Renderer>()); shardTs.Add(sh.transform);
         }
         // 2026-11-15 てじゃ「クリスタル本体にもエネルギーためてる感じ」：まわりの光（オーラ）＋斜めの光の輪2本
-        var auraM = FxMat("Ruins_CrystalAura", "Fuwa/EnergyGlow"); auraM.SetColor("_Color", ShieldCol); EditorUtility.SetDirty(auraM);
+        var auraM = FxMat("Ruins_CrystalAura", "Fuwa/EnergyGlow"); auraM.SetColor("_Color", ShieldCol); auraM.SetFloat("_Push", CrystalAuraPush); EditorUtility.SetDirty(auraM);   // 2026-11-29 _Push：球がクリスタルをつきぬけた所がムラに見えた → カメラの方へずらす
         var aura = GameObject.CreatePrimitive(PrimitiveType.Sphere); aura.name = "Aura"; Object.DestroyImmediate(aura.GetComponent<Collider>());
         aura.transform.SetParent(pivot, false); aura.transform.localScale = Vector3.one * 1.6f;
         { var r = aura.GetComponent<MeshRenderer>(); r.sharedMaterial = auraM; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; }
@@ -6293,7 +6301,7 @@ public static class FuwaCourse2_5Builder
         {
             var da = GameObject.CreatePrimitive(PrimitiveType.Sphere); da.name = "DarkAura"; Object.DestroyImmediate(da.GetComponent<Collider>());
             da.transform.SetParent(pivot, false); da.transform.localScale = Vector3.one * 1.4f;
-            var daM = FxMat("Ruins_CrystalDarkAura", "Fuwa/DarkAura"); EditorUtility.SetDirty(daM);
+            var daM = FxMat("Ruins_CrystalDarkAura", "Fuwa/DarkAura"); daM.SetFloat("_Push", CrystalAuraPush); EditorUtility.SetDirty(daM);
             darkAuraR = da.GetComponent<MeshRenderer>(); darkAuraR.sharedMaterial = daM; darkAuraR.enabled = false;
             darkAuraR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; darkAuraR.receiveShadows = false; darkAuraR.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; darkAuraR.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
         }
@@ -6494,6 +6502,88 @@ public static class FuwaCourse2_5Builder
         g.AddComponent<MeshCollider>().sharedMesh = m;
         P = inner + q * (P - inner);
         th += deg;
+    }
+
+    // 2026-11-29 てじゃ「（石像の島の坂道→45°の曲がり→飛び石の）接続部がいろいろへん」「扇型の先端が飛び出してる」
+    //  曲がり（Turn6）が前の坂道（Road5_Slope、別の作り方）より 12cm ずれていて、内がわの先っぽが坂道のはしから 14cm 外へとび出し、外がわは坂道より 9cm 内で段になっていた
+    //  → 扇形を作り直す：外がわの半径を坂道の外のはしまで広げ、内がわは坂道のはしの線（から外）で切る。曲がりの終わりの辺（飛び石との境）はそのまま
+    [MenuItem("FuwaCourse/ステージ2/2–5 石像の島の曲がり（Turn6）を坂道にあわせる")]
+    static void FitTurn6Menu()
+    {
+        var isl = GameObject.Find(RootName + "/Islands/I1_StatueHill"); if (!isl) { Debug.Log("I1_StatueHill がない"); return; }
+        var road = isl.transform.parent.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == "Road5_Slope");
+        Debug.Log(FitTurnToRoad(isl.transform.Find("Turn6"), road ? road.Find("S2") : null));
+    }
+    public static string FitTurnToRoad(Transform turn, Transform roadEnd)
+    {
+        if (!turn || !roadEnd) return "曲がりか坂道がない";
+        var mc = turn.GetComponent<MeshCollider>(); var mf = turn.GetComponent<MeshFilter>(); if (!mc || !mf) return "メッシュがない";
+        // 今の扇形（当たりのメッシュ）から 中心・半径・向き を読む
+        var w = mc.sharedMesh.vertices.Select(x => turn.TransformPoint(x)).ToList();
+        float yTop = w.Max(x => x.y), yBot = w.Min(x => x.y);
+        var top = w.Where(x => x.y > yTop - 1e-3f).ToList();
+        // 中心＝上の面でいちばん多く使われている点（扇のかなめ）
+        var piv = top.GroupBy(x => new Vector3(Mathf.Round(x.x * 1000f), 0f, Mathf.Round(x.z * 1000f))).OrderByDescending(gq => gq.Count()).First().First(); piv.y = yTop;
+        float R0 = top.Max(x => new Vector2(x.x - piv.x, x.z - piv.z).magnitude);
+        var rim = top.Where(x => new Vector2(x.x - piv.x, x.z - piv.z).magnitude > R0 - 0.01f).Select(x => Mathf.Atan2(x.z - piv.z, x.x - piv.x)).ToList();
+        // 坂道の終わりの辺（上の面、曲がりの始まりの辺）
+        var rw = roadEnd.GetComponent<MeshFilter>().sharedMesh.vertices.Select(x => roadEnd.TransformPoint(x)).ToList();
+        float rTop = rw.Max(x => x.y); var redge = rw.Where(x => x.y > rTop - 0.02f).ToList();
+        // 始まりの辺の向き（中心から坂道の外がわへ）
+        float aS = rim.OrderBy(a => Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, Mathf.Atan2(redge.Average(x => x.z) - piv.z, redge.Average(x => x.x) - piv.x) * Mathf.Rad2Deg))).First();
+        var dS = new Vector3(Mathf.Cos(aS), 0f, Mathf.Sin(aS));
+        float aE = rim.OrderByDescending(a => Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, aS * Mathf.Rad2Deg))).First();
+        float sweep = Mathf.DeltaAngle(aS * Mathf.Rad2Deg, aE * Mathf.Rad2Deg);
+        // 坂道の内・外のはし（始まりの辺にそった位置）
+        float sIn = rw.Min(x => Vector3.Dot(x - piv, dS)), sOut = rw.Max(x => Vector3.Dot(x - piv, dS));   // 面取りで上の面はせまいので、全部の点から
+        float R = sOut;   // 外がわを坂道の外のはしまで
+        var latN = new Vector3(-dS.z, 0f, dS.x); if (Vector3.Dot(latN, new Vector3(Mathf.Cos(aE), 0f, Mathf.Sin(aE))) < 0f) latN = -latN;   // 始まりの辺から曲がる側
+        // 内がわの切り：坂道の内のはしの線（始まりの辺に直角、中心から sIn）
+        var A = piv + dS * sIn;                                     // 始まりの辺の上
+        var dE = new Vector3(Mathf.Cos(aE), 0f, Mathf.Sin(aE));
+        float tB = sIn > 0f ? sIn / Mathf.Max(1e-4f, Vector3.Dot(dE, dS)) : 0f;
+        var B = piv + dE * tB;                                      // 終わりの辺の上
+        int n = Mathf.Max(3, Mathf.CeilToInt(Mathf.Abs(sweep) / 7.5f));
+        var arc = new List<Vector3>(); for (int i = 0; i <= n; i++) { float a = aS + sweep * Mathf.Deg2Rad * i / n; arc.Add(piv + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * R); }
+        float Tk = yTop - yBot, c = PathChamfer;
+        var dn = Vector3.down * Tk;
+        Vector3 L(Vector3 p) => turn.InverseTransformPoint(p);
+        // 当たり：A → 弧 → B の凸の多角形（上・下・横）
+        var poly = new List<Vector3> { A }; poly.AddRange(arc); poly.Add(B);
+        var cen = poly.Aggregate(Vector3.zero, (q, x) => q + x) / poly.Count;
+        var v = new List<Vector3>(); var t = new List<int>();
+        void TriW(Vector3 a, Vector3 b, Vector3 cc, Vector3 want) => Tri(v, t, L(a), L(b), L(cc), turn.InverseTransformDirection(want));
+        for (int i = 0; i < poly.Count; i++)
+        {
+            var a = poly[i]; var b = poly[(i + 1) % poly.Count];
+            TriW(cen, a, b, Vector3.up); TriW(cen + dn, a + dn, b + dn, Vector3.down);
+            var nrm = (a + b) * 0.5f - cen; nrm.y = 0f;
+            TriW(a, b, b + dn, nrm); TriW(a, b + dn, a + dn, nrm);
+        }
+        var path = AssetDatabase.GetAssetPath(mc.sharedMesh);
+        var col = SaveMesh(System.IO.Path.GetFileNameWithoutExtension(path), v, t);
+        // 見た目：弧の上のふちだけ面取り（前と同じ）。始まり・終わりの辺と A–B の切り口は面取りなし
+        v = new List<Vector3>(); t = new List<int>();
+        var ain = arc.Select(x => piv + (x - piv) * ((R - c) / R)).ToList(); var aout = arc.Select(x => x + Vector3.down * c).ToList();
+        var ptop = new List<Vector3> { A }; ptop.AddRange(ain); ptop.Add(B);
+        var cen2 = ptop.Aggregate(Vector3.zero, (q, x) => q + x) / ptop.Count;
+        for (int i = 0; i < ptop.Count; i++) TriW(cen2, ptop[i], ptop[(i + 1) % ptop.Count], Vector3.up);
+        for (int i = 0; i < poly.Count; i++) TriW(cen + dn, poly[i] + dn, poly[(i + 1) % poly.Count] + dn, Vector3.down);
+        for (int i = 0; i < n; i++)
+        {
+            var nrm = (arc[i] + arc[i + 1]) * 0.5f - piv; nrm.y = 0f;
+            TriW(ain[i], ain[i + 1], aout[i + 1], nrm + Vector3.up * nrm.magnitude); TriW(ain[i], aout[i + 1], aout[i], nrm + Vector3.up * nrm.magnitude);
+            TriW(aout[i], aout[i + 1], arc[i + 1] + dn, nrm); TriW(aout[i], arc[i + 1] + dn, arc[i] + dn, nrm);
+        }
+        // まっすぐの辺（A→弧の始まり、弧の終わり→B、B→A）の横の面
+        void Side(Vector3 a, Vector3 a2, Vector3 b, Vector3 b2) { var nrm = (a + b) * 0.5f - cen; nrm.y = 0f; TriW(a, b, b2, nrm); TriW(a, b2, a2, nrm); }
+        Side(A, A + dn, ain[0], arc[0] + dn); Side(ain[0], arc[0] + dn, aout[0], arc[0] + dn);
+        Side(ain[n], arc[n] + dn, B, B + dn); Side(aout[n], arc[n] + dn, ain[n], arc[n] + dn);
+        Side(B, B + dn, A, A + dn);
+        var vis = SaveMesh(System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(mf.sharedMesh)), v, t);
+        mc.sharedMesh = null; mc.sharedMesh = col; mf.sharedMesh = vis;
+        AssetDatabase.SaveAssets();
+        return "曲がり " + turn.name + "：半径 " + R0.ToString("F3") + "→" + R.ToString("F3") + "・内がわを " + sIn.ToString("F3") + "m で切った（" + sweep.ToString("F0") + "°）";
     }
 
     // xy 平面の単純な多角形（へこみあり）を三角に分ける（耳切り）。返り値は頂点番号の組
@@ -6835,8 +6925,8 @@ public static class FuwaCourse2_5Builder
     //  踊り場の上は本体の床の高さ（中心から LandF0）から橋の床の高さ（門のうしろの面 GateEdgeF+0.5）へゆるい坂。まわり LandRim m は広場のふちと同じ石。
     //  踊り場の下にかくれる橋の手前（床の帯 S0・S1、手すり・ふた・縁石・手すりの当たり）は片づけて、橋は門のうしろの面からはじまる。
     //  門の柱の石の持ち送り（Corbel）は踊り場の角を下から支える形になるので残す。何回押しても同じ
-    public static float LandHW = 3.0f, LandF0 = 8.6f, LandRim = 0.3f, LandDepth = 0.55f, LandR0 = 8.97f;   // LandR0：広場の本体の床の円（9m）の 3cm 内がわから
-    public static float LandBevel = 0.06f;
+    public static float LandHW = 3.0f, LandF0 = 8.6f, LandRim = 0.3f, LandDepth = 0.55f, LandR0 = 8.99f;   // 2026-11-29 8.97 → 8.99（9.0 だと弧を直線でつないだ所に床とのすき間の線が出た）：てじゃ「ちょっと円の台座にかぶってる」（ふちの石が床の円の帯に 3cm のっていた）→ 床の円のふちちょうどから   // LandR0：広場の本体の床の円（9m）の 3cm 内がわから
+    public static float LandBevel = 0.06f, LandCapDown = 0.005f;   // ふたは上の面の 5mm 下まで（広場の床は上の面の 3mm 下）
     public static float LandUnderD = 1.6f, LandUnderW = 0.45f, LandUnderBack = 1.3f;   // 下のくさび：深さ・下の面のはば（割合）・先の引っこみ
     [MenuItem("FuwaCourse/ステージ2/2–5 出口の門の踊り場を作り直す")]
     public static void PlazaLandingMenu()
@@ -6950,6 +7040,19 @@ public static class FuwaCourse2_5Builder
                 // 底の面取りの所のすき間（上の面のはばがへったぶん）
                 Q(tRim, W(At(lb2, t0), lb2, yb), W(At(lb2, t1), lb2, yb), W(At(lo, t1), lo, yb), W(At(lo, t0), lo, yb), Vector3.down);
             }
+        }
+        // 2026-11-29 てじゃ「広場出口バリア解除ゲートのそば、道の端に隙間」：広場がわのはし（弧）にふたがなく、ふちの石（2cm 高い）の下から中が素通しで空が見えた
+        //  → 弧のはしの、ふちの石の所だけにふた（上の面から LandCapDown 下まで。2026-11-29 てじゃ「ちょっと円の台座にかぶってる」→ 底までだと下の広場の台座からはみ出して見えた）
+        for (int i = 0; i + 1 < lats.Count; i++)
+        {
+            float la = lats[i], lb = lats[i + 1]; bool rim = la <= -hwIn + 1e-4f && lb <= -hwIn + 1e-4f || la >= hwIn - 1e-4f;
+            float up = rim ? 0.02f : 0f;
+            if (rim) Q(tRim, W(At(la, 0f), la, H(0f) - LandCapDown), W(At(lb, 0f), lb, H(0f) - LandCapDown), W(At(lb, 0f), lb, H(0f) + up), W(At(la, 0f), la, H(0f) + up), -f);
+        }
+        foreach (float sx in new[] { -1f, 1f })
+        {
+            float lb2 = sx * hwB2, lo = sx * LandHW;
+            Q(tRim, W(At(lb2, 0f), lb2, H(0f) + ytb - LandCapDown), W(At(lo, 0f), lo, H(0f) + ytb - LandCapDown), W(At(lo, 0f), lo, H(0f) + ytb), W(At(lb2, 0f), lb2, H(0f) + 0.02f), -f);   // 面取りの所（外ほど下がる）
         }
         // 下の持ち送り（2026-11-24 てじゃ「裏側がぶつ切り感あるのどうにかしたい」→ 門の柱の下の縦長の石＋踊り場の平らな横の面が箱のままスパッと切れていた）
         //  → 踊り場の下を、下へいくほど細く・広場がわへ引っこむ斜めの石のくさびに（門の柱の持ち送りと同じ急な斜め）。奥は広場の下のお椀の中まで入れてつなぐ

@@ -7,6 +7,7 @@ Shader "Fuwa/EnergyGlow"
         _Color ("色", Color) = (0.45, 0.9, 1, 1)
         _Pow ("ふちへの消え方", Range(0.5, 8)) = 2.2
         _Alpha ("明るさ（スクリプト）", Range(0, 2)) = 0
+        _Push ("カメラの方へずらす（m）", Range(0, 2)) = 0
     }
     SubShader
     {
@@ -19,7 +20,7 @@ Shader "Fuwa/EnergyGlow"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
-            half _Pow;
+            half _Pow; float _Push;
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Color)
                 UNITY_DEFINE_INSTANCED_PROP(float, _Alpha)
@@ -32,9 +33,14 @@ Shader "Fuwa/EnergyGlow"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
-                o.pos = UnityObjectToClipPos(v.vertex);
+                // 2026-11-29 てじゃ「クリスタルになんか変な光のムラ」：球がクリスタルの面をつきぬけた所だけ光って、球の切り口の形のムラに見えた
+                //  → 球まるごとカメラの方へ _Push m ずらして、いつもクリスタルの手前に描く（明るさの計算は元の位置のまま）
+                float3 wp0 = mul(unity_ObjectToWorld, v.vertex).xyz;
+                float3 ctr = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
+                float3 wpP = wp0 + normalize(_WorldSpaceCameraPos - ctr) * _Push;
+                o.pos = mul(UNITY_MATRIX_VP, float4(wpP, 1));
                 o.wn = UnityObjectToWorldNormal(v.normal);
-                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.wp = wp0;
                 o.on = normalize(v.vertex.xyz);
                 return o;
             }

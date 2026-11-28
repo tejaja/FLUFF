@@ -8,6 +8,7 @@ Shader "Fuwa/DarkAura"
         _Color ("もやの色", Color) = (0.06, 0.02, 0.10, 1)
         _Rim ("ふちの光", Color) = (0.55, 0.18, 0.85, 1)
         _Alpha ("濃さ（スクリプト）", Range(0, 1.5)) = 0
+        _Push ("カメラの方へずらす（m）", Range(0, 2)) = 0
     }
     SubShader
     {
@@ -21,7 +22,7 @@ Shader "Fuwa/DarkAura"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
-            half4 _Color, _Rim;
+            half4 _Color, _Rim; float _Push;
             UNITY_INSTANCING_BUFFER_START(Props)
                 UNITY_DEFINE_INSTANCED_PROP(float, _Alpha)
             UNITY_INSTANCING_BUFFER_END(Props)
@@ -33,9 +34,12 @@ Shader "Fuwa/DarkAura"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 UNITY_TRANSFER_INSTANCE_ID(v, o);
-                o.pos = UnityObjectToClipPos(v.vertex);
+                // 2026-11-29 球がクリスタルの面をつきぬけた所だけ色がつきムラに見えた（Fuwa/EnergyGlow と同じ）→ 球をカメラの方へ _Push m ずらして描く
+                float3 wp0 = mul(unity_ObjectToWorld, v.vertex).xyz;
+                float3 ctr = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
+                o.pos = mul(UNITY_MATRIX_VP, float4(wp0 + normalize(_WorldSpaceCameraPos - ctr) * _Push, 1));
                 o.wn = UnityObjectToWorldNormal(v.normal);
-                o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.wp = wp0;
                 o.op = v.vertex.xyz;
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
