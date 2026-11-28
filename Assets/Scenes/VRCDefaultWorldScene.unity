@@ -188412,14 +188412,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 285692793}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.6139406, z: 0, w: 0.78935224}
-  m_LocalPosition: {x: 7.9065003, y: 1.09, z: 2.0080004}
+  m_LocalRotation: {x: -0, y: 0.68276364, z: -0, w: 0.73063934}
+  m_LocalPosition: {x: 8.13101, y: 1.0900058, z: 0.32400277}
   m_LocalScale: {x: 0.97, y: 0.97, z: 0.97}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1633435080}
   m_Father: {fileID: 666975376}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 86.12, z: 0}
 --- !u!114 &285692795
 MonoBehaviour:
   m_ObjectHideFlags: 2
@@ -433316,7 +433316,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &666975376
 Transform:
   m_ObjectHideFlags: 0
@@ -524734,7 +524734,7 @@ Transform:
   m_GameObject: {fileID: 788132816}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.93101084, z: -0, w: -0.36499155}
-  m_LocalPosition: {x: -195.455, y: 120.2, z: -198.95999}
+  m_LocalPosition: {x: -195.455, y: 120.2, z: -199.607}
   m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -771917,8 +771917,8 @@ Transform:
   m_GameObject: {fileID: 1146609030}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4.277723, y: 1.165, z: 1.500386}
-  m_LocalScale: {x: 0.5, y: 0.61499995, z: 0.5}
+  m_LocalPosition: {x: -4.27773, y: 1.1250037, z: 1.500382}
+  m_LocalScale: {x: 0.5, y: 0.6549999, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1880488197}
@@ -1032365,7 +1032365,7 @@ Transform:
   m_GameObject: {fileID: 1528989315}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.95084375, z: -0, w: -0.30967113}
-  m_LocalPosition: {x: -195.455, y: 120.5, z: -197.76}
+  m_LocalPosition: {x: -195.455, y: 120.5, z: -198.774}
   m_LocalScale: {x: 0.9, y: 0.9, z: 0.9}
   m_ConstrainProportionsScale: 0
   m_Children: []

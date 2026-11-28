@@ -99,7 +99,7 @@ public static class FuwaDrawbridgeTest
         // 軸
         // 軸（2026-11-10 支えの枠までのばす：BC はうしろの梁〜前のうで、A は歯車〜羽根車）
         Prim(PrimitiveType.Cylinder, root, "Axle_BC", new Vector3(b.c.x, (BackY0 + ArmY1 + 0.04f) / 2f, b.c.y), new Vector3(0.7f, (ArmY1 + 0.04f - BackY0) / 2f, 0.7f), axleM);
-        Prim(PrimitiveType.Cylinder, root, "Axle_A", new Vector3(a.c.x, (Front - 0.05f + WmY) / 2f, a.c.y), new Vector3(0.5f, (WmY - Front + 0.05f) / 2f, 0.5f), axleM);
+        Prim(PrimitiveType.Cylinder, root, "Axle_A", new Vector3(a.c.x, (Front - 0.13f + WmY) / 2f, a.c.y), new Vector3(0.5f, (WmY - Front + 0.13f) / 2f, 0.5f), axleM);   // 2026-11-28 うしろの先が歯車のハブの裏面と同じ面でZファイト → 8cm つき出す
         // 橋のつけ根の軸：うしろの梁 → 橋の手前のはしの桁、橋の向こうのはしの桁 → 前の軸受け（2026-11-10 道の幅いっぱいの軸は道の上に半分出て段に見えた → 道の幅の所はなし、橋は両はしの桁で軸にのる）
         float gIn = PathNear - 0.14f, gOut = PathNear + PathW + 0.14f;
         Prim(PrimitiveType.Cylinder, ts[3], "Axle_D", new Vector3(0f, (BackY0 + gIn + 0.1f) / 2f, 0f), new Vector3(0.6f, (gIn + 0.1f - BackY0) / 2f, 0.6f), axleM);
