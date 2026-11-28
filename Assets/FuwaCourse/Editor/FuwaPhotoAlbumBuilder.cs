@@ -204,7 +204,7 @@ public static class FuwaPhotoAlbumBuilder
             // 最速タイムの看板にないチュートリアルも足す
             var starts = records.courseStarts.ToList(); var ja = records.courseNamesJa.ToList(); var en = records.courseNamesEn.ToList();
             var c0 = GameObject.Find("FuwaCourse0/Start/BallStart");
-            if (c0 != null && !starts.Contains(c0.transform)) { starts.Insert(0, c0.transform); ja.Insert(0, "0 チュートリアル"); en.Insert(0, "0 Tutorial"); }
+            if (c0 != null && !starts.Contains(c0.transform)) { starts.Insert(0, c0.transform); ja.Insert(0, "チュートリアル"); en.Insert(0, "Tutorial"); }   // 2026-11-28 てじゃ「コースナンバーいらんかも」
             album.courseStarts = starts.ToArray();
             album.courseNamesJa = ja.Select(StageNo).ToArray();
             album.courseNamesEn = en.Select(StageNo).ToArray();
