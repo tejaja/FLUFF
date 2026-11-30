@@ -131,7 +131,8 @@ public static class FuwaMiniMushrooms
             EditorUtility.SetDirty(f);
         }
         _owner.Clear();
-        string lc = LobbyClearShadows();
+        string snap = SnapLobbyClear();
+        string lc = snap + LobbyClearShadows();
         string rc = FuwaFarViewSetup.RefreshShadowCenters();
         UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
         return "ミニキノコ：" + roots + "か所、" + made + "本を差しかえ（影の切り替えに " + sw + "）。" + lc + rc;
@@ -158,6 +159,39 @@ public static class FuwaMiniMushrooms
         small.targets = t2.ToArray(); small.centers = c2.ToArray(); small.radii = r2.ToArray();
         UdonSharpEditor.UdonSharpEditorUtility.CopyProxyToUdon(small); EditorUtility.SetDirty(small);
         return "ロビーのクリアのミニキノコ " + bodies.Count + "本を近くだけ影に（新しく " + add + "）。";
+    }
+
+    // 2026-11-30 てじゃ「クリアフラグ用きのこがちょっとだけ浮いてる」：置き場所がワープの台の高さ（床＋2cm）で、根元が1.6〜1.8cm浮いていた。
+    //  1本ずつ、軸の底の輪の一番高い所が床の2mm下になるまで下げる（ちょっと傾いていても底がぜんぶ埋まる）
+    [MenuItem("FuwaCourse/ロビー/クリアのミニキノコを床につける")]
+    public static void SnapLobbyClearMenu() { Debug.Log(SnapLobbyClear()); UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty(); }
+    public static string SnapLobbyClear()
+    {
+        const float Sink = 0.002f;   // ゴールの妖精の輪（底の一番低い所が床の1〜6mm下）と同じくらい
+        int n = 0, miss = 0; float maxMove = 0f;
+        var groups = Object.FindObjectsOfType<Transform>(true).Where(t => t.name == "ClearMushrooms" && (t.root.name == "FuwaLobby" || t.root.name == "FuwaStage2")).ToList();
+        Physics.SyncTransforms();
+        foreach (var g in groups)
+            foreach (Transform m in g)
+            {
+                var body = m.Find("Body"); var mf = body ? body.GetComponent<MeshFilter>() : null;
+                if (mf == null || mf.sharedMesh == null) continue;
+                var verts = mf.sharedMesh.vertices; float bottom = mf.sharedMesh.bounds.min.y;
+                // 床：キノコの真上から下へ（キノコ自身は当たりなし）
+                float floor = float.NegativeInfinity;
+                foreach (var h in Physics.RaycastAll(m.position + Vector3.up * 1f, Vector3.down, 2f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!h.collider.transform.IsChildOf(g) && h.point.y > floor) floor = h.point.y;
+                if (float.IsNegativeInfinity(floor)) { miss++; continue; }
+                float top = float.NegativeInfinity;
+                foreach (var v in verts)
+                    if (v.y <= bottom + 1e-4f) { float y = body.TransformPoint(v).y; if (y > top) top = y; }   // 軸の底の輪（メッシュの一番下は平らな輪）
+                float dy = (floor - Sink) - top;
+                if (Mathf.Abs(dy) < 0.0005f) continue;
+                Undo.RecordObject(m, "クリアのミニキノコを床につける");
+                m.position += Vector3.up * dy; maxMove = Mathf.Max(maxMove, Mathf.Abs(dy)); n++;
+                EditorUtility.SetDirty(m);
+            }
+        return "クリアのミニキノコ：" + n + "本を床につけた（最大 " + (maxMove * 100f).ToString("F1") + "cm 動かした" + (miss > 0 ? "、床が見つからない " + miss + "本" : "") + "）。";
     }
 
     // 差しかえ前に、どの FuwaFarShadows がどの Cap を持っていたかを覚える（Run の最初に呼ぶ）
