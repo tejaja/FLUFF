@@ -66,6 +66,45 @@ public static class FuwaPlaygroundBuilder
     static readonly Vector3 GunStandLocal = new Vector3(1.4f, 0f, -1.5f);   // キノコの右手前
     const float GunStandYaw = 304.4f;
 
+    // 2026-11-30 てじゃ「あそびばのおもちゃのリングのインタラクトする場所もなんか変な感じ」：持つときにさわる所を、リングの形に並べた小さい箱（子の Grab）にする。
+    //  前は くぐる判定の四角い箱（1.6m四方・リングの上18〜52cm）がさわる所も兼ねていた。穴の中はさわれない。トリガーなのでふわふわ・人はぶつからない
+    public const int RingGrabSegments = 16;
+    public static void RingGrabColliders(Transform ringT)
+    {
+        foreach (var bc in ringT.GetComponents<BoxCollider>()) Object.DestroyImmediate(bc);
+        var old = ringT.Find("Grab"); if (old) Object.DestroyImmediate(old.gameObject);
+        var g = new GameObject("Grab").transform; g.gameObject.layer = ringT.gameObject.layer; g.SetParent(ringT, false);
+        const float R = 0.85f, tube = 0.085f;
+        float len = 2f * Mathf.PI * R / RingGrabSegments * 1.08f;
+        for (int i = 0; i < RingGrabSegments; i++)
+        {
+            float a = 360f / RingGrabSegments * i;
+            var s = new GameObject("Seg" + i).transform; s.gameObject.layer = g.gameObject.layer; s.SetParent(g, false);
+            s.localPosition = Quaternion.Euler(0f, 0f, a) * new Vector3(R, 0f, 0f); s.localRotation = Quaternion.Euler(0f, 0f, a);
+            var bc = s.gameObject.AddComponent<BoxCollider>(); bc.isTrigger = true;
+            bc.size = new Vector3(tube * 2f + 0.08f, len, tube * 2f + 0.08f);   // 太さ＋4cmずつ（手で持ちやすく）
+        }
+    }
+    [MenuItem("FuwaCourse/あそびば/おもちゃのリングのさわる所をリングの形に")]
+    static void MenuRingGrab()
+    {
+        var r = Object.FindObjectsOfType<FuwaPlaygroundRing>(true);
+        var sp = Object.FindObjectsOfType<FuwaPlaygroundSpawner>(true).FirstOrDefault();
+        foreach (var cr in r)
+        {
+            RingGrabColliders(cr.transform);
+            cr.spawner = sp; UdonSharpEditorUtility.CopyProxyToUdon(cr); EditorUtility.SetDirty(cr);
+            var pk = cr.GetComponent<VRC.SDK3.Components.VRCPickup>();
+            if (pk) { pk.InteractionText = "ゴールリング"; EditorUtility.SetDirty(pk); }
+            // 英語の登録は前の日本語（リング）を覚えているので、そこも書きかえてから登録し直す
+            var lang = Resources.FindObjectsOfTypeAll<FuwaLanguage>().FirstOrDefault(l => l && l.gameObject.scene.IsValid());
+            if (lang && lang.hoverPickups != null) for (int i = 0; i < lang.hoverPickups.Length; i++) if (lang.hoverPickups[i] == pk) lang.hoverPickupJa[i] = "ゴールリング";
+        }
+        FuwaHoverTextLang.Run();
+        UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
+        Debug.Log("[あそびば] リング " + r.Length + "個のさわる所を作り直し（spawner=" + (sp ? sp.name : "なし") + "）");
+    }
+
     // 2026-11-19 てじゃ「あそびばのおもちゃ効果音でなくていいよ、弾き飛ぶ音とかはいいけど」→ いらない：2 重くなるエリアのうなり／3 ぬいぐるみの「ぴょん」「パン」／5 泡の貝の2つ／6 溶岩の「ボフッ」
     //  おもちゃの中の、この音の AudioSource を消す（それを指しているスクリプトの欄は空にする。どのスクリプトも空なら鳴らさない）。作り直しのあとにも呼ぶ
     public static readonly string[] MutedToyClips = { "sfx_gravity_loop", "sfx_enemy_jump", "sfx_burst", "sfx_bubble_pop", "sfx_bubble_wrap", "sfx_fireball_bofu2" };
@@ -443,14 +482,15 @@ public static class FuwaPlaygroundBuilder
         // 2026-11-16 てじゃ「ゴールリングを普通のゴールみたいに床に置こう」→ 床に平ら（穴が上）、持てない。くぐる判定はリングの上 0.2〜0.5m
         { var tcR = O - G; tcR.y = 0f; ringT.SetPositionAndRotation(G + Vector3.up * 0.06f, Quaternion.LookRotation(Vector3.up, -tcR.normalized)); }
         { var rb = ringT.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; }
-        var gate = ringT.gameObject.AddComponent<BoxCollider>(); gate.isTrigger = true; gate.size = new Vector3(1.6f, 1.6f, 0.35f); gate.center = new Vector3(0f, 0f, 0.35f);
+        RingGrabColliders(ringT);   // 2026-11-30 さわる所はリングの形（くぐる判定は FuwaPlaygroundRing がふわふわの位置で見る）
         var rpk = ringT.gameObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
-        rpk.AutoHold = VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes; rpk.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any; rpk.InteractionText = "リング"; rpk.UseText = ""; rpk.proximity = 2f; rpk.pickupable = true;   // 2026-11-16 てじゃ「ゴールリングがもてなくなってる」→ 持てるように（離すと床に平ら：FuwaPlaygroundRing.OnDrop）
+        rpk.AutoHold = VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes; rpk.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any; rpk.InteractionText = "ゴールリング";   // 2026-11-30 てじゃ「名前を『ゴールリング』に」（英語 Goal Ring は FuwaHoverTextLang）
+ rpk.UseText = ""; rpk.proximity = 2f; rpk.pickupable = true;   // 2026-11-16 てじゃ「ゴールリングがもてなくなってる」→ 持てるように（離すと床に平ら：FuwaPlaygroundRing.OnDrop）
         ringT.gameObject.AddComponent<VRC.SDK3.Components.VRCObjectSync>();
         // 色はコースのゴールリングと同じ（Goal_Ring をそのまま使う。2026-10-12 てじゃ「本物と同じピンクに」）
         var ringM = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.FindAssets("Goal_Ring t:Material").Select(AssetDatabase.GUIDToAssetPath).First(pp => pp.EndsWith("/Goal_Ring.mat")));
         var ringR = Mesh(ringT, "RingMesh", SaveGenMesh(Torus(0.85f, 0.085f, 48, 14), "Playground_Ring"), new[] { ringM }, Vector3.zero).GetComponent<MeshRenderer>();
-        var cr = UdonSharpUndo.AddComponent<FuwaPlaygroundRing>(ringT.gameObject); cr.ring = ringR;
+        var cr = UdonSharpUndo.AddComponent<FuwaPlaygroundRing>(ringT.gameObject); cr.ring = ringR; cr.spawner = sp;
         var fxSrc = RootGo("FuwaCourse5").transform.Find("Goal/GoalFx");
         if (fxSrc != null)
         {

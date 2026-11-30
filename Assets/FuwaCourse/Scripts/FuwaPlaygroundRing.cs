@@ -45,16 +45,54 @@ public class FuwaPlaygroundRing : UdonSharpBehaviour
         transform.SetPositionAndRotation(p, Quaternion.LookRotation(Vector3.up, d.normalized));
     }
 
+    // 2026-11-30 てじゃ「あそびばのおもちゃのリングのインタラクトする場所もなんか変な感じ」：
+    //  くぐる判定の見えない四角い箱（1.6m四方・リングの上18〜52cm）が、持つときにさわる所も兼ねていて、何もない所で手が反応していた。
+    //  → さわる所はリングの形に並べた小さい箱（子の Grab、穴はさわれない）。くぐる判定は箱をやめて、ふわふわの位置をここで見る
+    [Tooltip("ふわふわ（spawner.balls）の位置を見て、くぐったかを調べる")]
+    public FuwaPlaygroundSpawner spawner;
+    [Tooltip("くぐった判定の穴の半径(m)。リングの内側 0.765")]
+    public float holeRadius = 0.8f;
+    [Tooltip("判定の高さ（リングの面から穴の向き(上)へ）。前の箱と同じ 0.175〜0.525 を少し広げた")]
+    public float zMin = 0.1f, zMax = 0.55f;
+    private bool[] _inside;
+    private Vector3[] _prev;
+    private bool[] _valid;
+
     private void Start()
     {
         if (ring != null) { _mat = ring.material; _baseGlow = _mat.GetFloat("_Glow"); }
     }
 
-    private void OnTriggerEnter(Collider other)
+    private void FixedUpdate()
     {
-        if (other == null || Time.time - _last < cooldown) return;
-        FuwaSharedBall b = other.GetComponent<FuwaSharedBall>();
-        if (b == null || !b.IsFlying()) return;
+        if (spawner == null) return;
+        FuwaSharedBall[] balls = spawner.balls;
+        if (balls == null) return;
+        if (_inside == null || _inside.Length != balls.Length) { _inside = new bool[balls.Length]; _prev = new Vector3[balls.Length]; _valid = new bool[balls.Length]; }
+        float zMid = (zMin + zMax) * 0.5f;
+        for (int i = 0; i < balls.Length; i++)
+        {
+            FuwaSharedBall b = balls[i];
+            if (b == null || !b.IsFlying()) { _inside[i] = false; _valid[i] = false; continue; }
+            Vector3 p = transform.InverseTransformPoint(b.transform.position);   // z ＝ 穴の向き
+            bool inR = p.x * p.x + p.y * p.y < holeRadius * holeRadius;
+            bool inside = inR && p.z > zMin && p.z < zMax;
+            bool hit = inside && !_inside[i];
+            // 速くて1回で判定の高さを飛びこえた時：前の位置と今の位置の間で、まん中の面を穴の中で通ったか
+            if (!hit && _valid[i] && !inside && !_inside[i] && (_prev[i].z - zMid) * (p.z - zMid) < 0f)
+            {
+                float t = (zMid - _prev[i].z) / (p.z - _prev[i].z);
+                Vector3 c = Vector3.Lerp(_prev[i], p, t);
+                hit = c.x * c.x + c.y * c.y < holeRadius * holeRadius;
+            }
+            _inside[i] = inside; _prev[i] = p; _valid[i] = true;
+            if (hit) Fire();
+        }
+    }
+
+    private void Fire()
+    {
+        if (Time.time - _last < cooldown) return;
         _last = Time.time;
         // 2026-11-27 てじゃ「打ち上がる方向はリングの向き関係なく上固定に」：花火の向きを毎回まっすぐ上に戻してから上げる
         if (fxUpright != null) fxUpright.rotation = Quaternion.identity;
