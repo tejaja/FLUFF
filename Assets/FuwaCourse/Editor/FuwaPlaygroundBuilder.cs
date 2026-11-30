@@ -68,22 +68,20 @@ public static class FuwaPlaygroundBuilder
 
     // 2026-11-30 てじゃ「あそびばのおもちゃのリングのインタラクトする場所もなんか変な感じ」：持つときにさわる所を、リングの形に並べた小さい箱（子の Grab）にする。
     //  前は くぐる判定の四角い箱（1.6m四方・リングの上18〜52cm）がさわる所も兼ねていた。穴の中はさわれない。トリガーなのでふわふわ・人はぶつからない
-    public const int RingGrabSegments = 16;
+    //  ※1回目は子に16個の箱を並べたら、VRCPickup は本体（同じオブジェクト）の当たりしか見ないので持てなくなった（てじゃ「完全にもてなくなってる」）。
+    //    → 本体にリングと同じ大きさの丸い板（凸のメッシュの当たり・トリガー）を1つ。穴の所もさわれるが、高さはリングぴったり
     public static void RingGrabColliders(Transform ringT)
     {
         foreach (var bc in ringT.GetComponents<BoxCollider>()) Object.DestroyImmediate(bc);
+        foreach (var mc0 in ringT.GetComponents<MeshCollider>()) Object.DestroyImmediate(mc0);
         var old = ringT.Find("Grab"); if (old) Object.DestroyImmediate(old.gameObject);
-        var g = new GameObject("Grab").transform; g.gameObject.layer = ringT.gameObject.layer; g.SetParent(ringT, false);
-        const float R = 0.85f, tube = 0.085f;
-        float len = 2f * Mathf.PI * R / RingGrabSegments * 1.08f;
-        for (int i = 0; i < RingGrabSegments; i++)
-        {
-            float a = 360f / RingGrabSegments * i;
-            var s = new GameObject("Seg" + i).transform; s.gameObject.layer = g.gameObject.layer; s.SetParent(g, false);
-            s.localPosition = Quaternion.Euler(0f, 0f, a) * new Vector3(R, 0f, 0f); s.localRotation = Quaternion.Euler(0f, 0f, a);
-            var bc = s.gameObject.AddComponent<BoxCollider>(); bc.isTrigger = true;
-            bc.size = new Vector3(tube * 2f + 0.08f, len, tube * 2f + 0.08f);   // 太さ＋4cmずつ（手で持ちやすく）
-        }
+        const float R = 0.85f + 0.085f + 0.04f, H = 0.125f; const int N = 32;   // リングの外がわ＋4cm、厚さ25cm（リングの面の上下）
+        var v = new List<Vector3>(); var tri = new List<int>();
+        for (int i = 0; i < N; i++) { float a = Mathf.PI * 2f * i / N; var p = new Vector3(Mathf.Cos(a) * R, Mathf.Sin(a) * R, 0f); v.Add(p + Vector3.back * H); v.Add(p + Vector3.forward * H); }
+        for (int i = 0; i < N; i++) { int j = (i + 1) % N; tri.AddRange(new[] { i * 2, j * 2, i * 2 + 1, j * 2, j * 2 + 1, i * 2 + 1 }); }
+        for (int i = 1; i < N - 1; i++) { tri.AddRange(new[] { 0, (i + 1) * 2, i * 2 }); tri.AddRange(new[] { 1, i * 2 + 1, (i + 1) * 2 + 1 }); }
+        var m = new Mesh { name = "Playground_RingGrab" }; m.SetVertices(v); m.SetTriangles(tri, 0); m.RecalculateBounds();
+        var mc = ringT.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = SaveGenMesh(m, "Playground_RingGrab"); mc.convex = true; mc.isTrigger = true;
     }
     [MenuItem("FuwaCourse/あそびば/おもちゃのリングのさわる所をリングの形に")]
     static void MenuRingGrab()
