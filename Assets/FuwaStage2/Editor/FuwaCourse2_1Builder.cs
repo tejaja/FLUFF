@@ -5302,6 +5302,7 @@ public static class FuwaCourse2_1Builder
             inner.Add(p + r * a); outN.Add(r * Mathf.Sign(b - a == 0f ? 1f : b - a)); wid.Add(Mathf.Abs(b - a)); top.Add(yTop(s)); bot.Add(yBot(s));
         }
         RockRimVis(parent, name + "_Rock", inner, outN, wid, top, bot, name.GetHashCode() & 0xffff, low);
+        RimRockCollider(parent, name, layer);
         return box;
     }
     // 横切りのふち（池の始まり・終わり）：s の所で latA〜latB、外は back（-1＝手前へ）
@@ -5318,7 +5319,17 @@ public static class FuwaCourse2_1Builder
             inner.Add(p + r * lat); outN.Add(o); wid.Add(Mathf.Abs(sOut - sIn)); top.Add(yTop); bot.Add(yBot(sIn));
         }
         RockRimVis(parent, name + "_Rock", inner, outN, wid, top, bot, name.GetHashCode() & 0xffff, false);
+        RimRockCollider(parent, name, layer);
         return box;
+    }
+    // 2026-11-28 水のふちの見えない入れ物（Rim*、水面より12cm上）にプレイヤーが乗って水に沈まなかった → 箱は Walkthrough（ふわふわだけ止める）。
+    // 2026-11-30 てじゃ「川のフチの岩の当たり判定もきえとる」→ 人は見た目の岩そのもの（メッシュの当たり）に立つ
+    const int RimLayer = 17;
+    static void RimRockCollider(Transform parent, string name, int layer)
+    {
+        if (layer != RimLayer) return;
+        var rock = parent.Find(name + "_Rock"); if (rock == null) return;
+        var mc = rock.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = rock.GetComponent<MeshFilter>().sharedMesh;
     }
     const float RimRockDrop = 0.6f;
     static void RockRimVis(Transform parent, string name, List<Vector2> inner, List<Vector2> outN, List<float> wid, List<float> top, List<float> bot, int seed, bool low)
@@ -5465,14 +5476,14 @@ public static class FuwaCourse2_1Builder
         if (w.rimL && w.gapL1 > w.gapL0)
         {
             // 切れ目は水面すれすれの低いふち（水があふれて流れ落ちて見える）
-            RockSweep(g, "RimL", w.s0, w.gapL0, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => rimTop, 0, true);
-            RockSweep(g, "RimL2", w.gapL1, w.s1, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => rimTop, 0, true);
-            RockSweep(g, "RimL_Lip", w.gapL0, w.gapL1, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => w.surf - 0.04f, 0, true, true);
+            RockSweep(g, "RimL", w.s0, w.gapL0, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => rimTop, RimLayer, true);
+            RockSweep(g, "RimL2", w.gapL1, w.s1, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => rimTop, RimLayer, true);
+            RockSweep(g, "RimL_Lip", w.gapL0, w.gapL1, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => w.surf - 0.04f, RimLayer, true, true);
         }
-        else if (w.rimL) RockSweep(g, "RimL", w.s0, w.s1, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => rimTop, 0, true);
-        if (w.rimR) RockSweep(g, "RimR", w.s0, w.s1, s => w.off(s) + w.hw(s), s => w.off(s) + w.hw(s) + RimW, s => bed - 0.3f, s => rimTop, 0, true);
-        if (!w.open0) RockSweepAcross(g, "RimStart", w.s0, w.s0 - RimW, w.off(w.s0) - w.hw(w.s0) - (w.rimL ? RimW : 0f), w.off(w.s0) + w.hw(w.s0) + (w.rimR ? RimW : 0f), s => bed - 0.3f, rimTop, 0, true);
-        if (!w.open1) RockSweepAcross(g, "RimEnd", w.s1, w.s1 + RimW, w.off(w.s1) - w.hw(w.s1) - (w.rimL ? RimW : 0f), w.off(w.s1) + w.hw(w.s1) + (w.rimR ? RimW : 0f), s => bed - 0.3f, rimTop, 0, true);
+        else if (w.rimL) RockSweep(g, "RimL", w.s0, w.s1, s => w.off(s) - w.hw(s), s => w.off(s) - w.hw(s) - RimW, s => bed - 0.3f, s => rimTop, RimLayer, true);
+        if (w.rimR) RockSweep(g, "RimR", w.s0, w.s1, s => w.off(s) + w.hw(s), s => w.off(s) + w.hw(s) + RimW, s => bed - 0.3f, s => rimTop, RimLayer, true);
+        if (!w.open0) RockSweepAcross(g, "RimStart", w.s0, w.s0 - RimW, w.off(w.s0) - w.hw(w.s0) - (w.rimL ? RimW : 0f), w.off(w.s0) + w.hw(w.s0) + (w.rimR ? RimW : 0f), s => bed - 0.3f, rimTop, RimLayer, true);
+        if (!w.open1) RockSweepAcross(g, "RimEnd", w.s1, w.s1 + RimW, w.off(w.s1) - w.hw(w.s1) - (w.rimL ? RimW : 0f), w.off(w.s1) + w.hw(w.s1) + (w.rimR ? RimW : 0f), s => bed - 0.3f, rimTop, RimLayer, true);
         // 水面の高さの目印（FuwaWater が見る）
         var sy = new GameObject("SurfaceY").transform; sy.SetParent(g, false); sy.localPosition = new Vector3(0, w.surf, 0);
         // トリガー：中心線にそって 2.5m 以下の向きつきの箱を並べる（流れの向き＝箱の +Z）
