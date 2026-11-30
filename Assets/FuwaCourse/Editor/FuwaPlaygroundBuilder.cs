@@ -443,14 +443,14 @@ public static class FuwaPlaygroundBuilder
         // 2026-11-16 てじゃ「ゴールリングを普通のゴールみたいに床に置こう」→ 床に平ら（穴が上）、持てない。くぐる判定はリングの上 0.2〜0.5m
         { var tcR = O - G; tcR.y = 0f; ringT.SetPositionAndRotation(G + Vector3.up * 0.06f, Quaternion.LookRotation(Vector3.up, -tcR.normalized)); }
         { var rb = ringT.gameObject.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; }
-        var gate = ringT.gameObject.AddComponent<BoxCollider>(); gate.isTrigger = true; gate.size = new Vector3(1.6f, 1.6f, 0.35f); gate.center = new Vector3(0f, 0f, 0.35f);
+        var gate = ringT.gameObject.AddComponent<BoxCollider>(); gate.isTrigger = true; gate.size = new Vector3(1.95f, 1.95f, 0.25f); gate.center = Vector3.zero;   // 2026-11-30 持つ場所＝リングの高さの箱（前は上0.35mの箱で、何もない上で反応して変だった）。くぐる判定は FuwaPlaygroundRing が自分で見る
         var rpk = ringT.gameObject.AddComponent<VRC.SDK3.Components.VRCPickup>();
-        rpk.AutoHold = VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes; rpk.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any; rpk.InteractionText = "ゴールリング";   // 2026-11-30 てじゃ「名前を『ゴールリング』に」（英語 Goal Ring は FuwaHoverTextLang） rpk.UseText = ""; rpk.proximity = 2f; rpk.pickupable = true;   // 2026-11-16 てじゃ「ゴールリングがもてなくなってる」→ 持てるように（離すと床に平ら：FuwaPlaygroundRing.OnDrop）
+        rpk.AutoHold = VRC.SDKBase.VRC_Pickup.AutoHoldMode.Yes; rpk.orientation = VRC.SDKBase.VRC_Pickup.PickupOrientation.Any; rpk.InteractionText = "ゴールリング"; rpk.UseText = ""; rpk.proximity = 2f; rpk.pickupable = true;   // 2026-11-30 てじゃ「名前を『ゴールリング』に」（英語 Goal Ring は FuwaHoverTextLang）。2026-11-16 てじゃ「ゴールリングがもてなくなってる」→ 持てるように（離すと床に平ら：FuwaPlaygroundRing.OnDrop）
         ringT.gameObject.AddComponent<VRC.SDK3.Components.VRCObjectSync>();
         // 色はコースのゴールリングと同じ（Goal_Ring をそのまま使う。2026-10-12 てじゃ「本物と同じピンクに」）
         var ringM = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.FindAssets("Goal_Ring t:Material").Select(AssetDatabase.GUIDToAssetPath).First(pp => pp.EndsWith("/Goal_Ring.mat")));
         var ringR = Mesh(ringT, "RingMesh", SaveGenMesh(Torus(0.85f, 0.085f, 48, 14), "Playground_Ring"), new[] { ringM }, Vector3.zero).GetComponent<MeshRenderer>();
-        var cr = UdonSharpUndo.AddComponent<FuwaPlaygroundRing>(ringT.gameObject); cr.ring = ringR;
+        var cr = UdonSharpUndo.AddComponent<FuwaPlaygroundRing>(ringT.gameObject); cr.ring = ringR; cr.spawner = sp;
         var fxSrc = RootGo("FuwaCourse5").transform.Find("Goal/GoalFx");
         if (fxSrc != null)
         {
