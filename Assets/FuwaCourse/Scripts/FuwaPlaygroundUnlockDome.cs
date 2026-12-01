@@ -19,6 +19,7 @@ public class FuwaPlaygroundUnlockDome : UdonSharpBehaviour
     public AudioSource unlockSound, denySound;
 
     private float _wobbleAt = -10f;
+    private bool _wobbling;
     private Vector3 _domeScale;
 
     private void Start() { if (dome != null) _domeScale = dome.localScale; }
@@ -33,16 +34,18 @@ public class FuwaPlaygroundUnlockDome : UdonSharpBehaviour
         }
         else
         {
-            _wobbleAt = Time.time;
+            _wobbleAt = Time.time; _wobbling = true;
             if (denySound != null) denySound.Play();
         }
     }
 
+    // ゆれている間だけ大きさをさわる（ずっと元の大きさに戻し続けると、解放アニメ（FuwaPlaygroundUnlocks）がドームを縮めるのを
+    //  毎フレーム打ち消して、ふちの輪だけ縮んでドームが残る。どちらの Update が先に動くかでドームごとに起きたり起きなかったりした）
     private void Update()
     {
-        if (dome == null) return;
+        if (!_wobbling || dome == null) return;
         float t = Time.time - _wobbleAt;
-        if (t > 0.6f) { if (dome.localScale != _domeScale) dome.localScale = _domeScale; return; }
+        if (t > 0.6f) { _wobbling = false; dome.localScale = _domeScale; return; }
         float k = Mathf.Sin(t * 30f) * (1f - t / 0.6f) * 0.08f;
         dome.localScale = new Vector3(_domeScale.x * (1f + k), _domeScale.y * (1f - k), _domeScale.z * (1f + k));
     }
