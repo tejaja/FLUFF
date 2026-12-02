@@ -123,15 +123,26 @@ public static class FuwaEnemyShadows
         GameObjectUtility.SetStaticEditorFlags(go, 0);
         var sh = go.GetComponent<FuwaEnemyGroundShadows>();
         if (sh == null) sh = UdonSharpUndo.AddComponent<FuwaEnemyGroundShadows>(go);
-        int n = boxes.Length;
+        var bodyList = boxes.Select(b => b.transform.parent).ToList();
+        var boxList = boxes.ToList();
+        // あそびばのぬいぐるみ（FuwaPlaygroundPlush）：箱は持った時の光る輪郭に入らないよう外に出して Plush0Shadow（FuwaKeepUpright でついていく）。2026-12-02 てじゃ「あそびばも同じになってる？」
+        foreach (var pl in Object.FindObjectsOfType<FuwaPlaygroundPlush>(true))
+        {
+            if (pl.visual == null || pl.transform.parent == null) continue;
+            var bx = pl.transform.parent.Find(pl.name + "Shadow"); var br = bx != null ? bx.GetComponent<MeshRenderer>() : null;
+            if (br == null) continue;
+            var body = pl.visual.Find("Body") != null ? pl.visual.Find("Body") : pl.visual;
+            bodyList.Add(body); boxList.Add(br);
+        }
+        int n = boxList.Count;
         sh.bodies = new Transform[n]; sh.boxes = new Renderer[n]; sh.sizes = new float[n]; sh.restGaps = new float[n];
         for (int i = 0; i < n; i++)
         {
-            var b = boxes[i];
+            var b = boxList[i];
             float groundY = b.transform.position.y - (ShadowAbove - ShadowBelow) * 0.5f;
-            sh.bodies[i] = b.transform.parent; sh.boxes[i] = b;
+            sh.bodies[i] = bodyList[i]; sh.boxes[i] = b;
             sh.sizes[i] = b.transform.lossyScale.x;
-            sh.restGaps[i] = Mathf.Max(0f, b.transform.parent.position.y - groundY);
+            sh.restGaps[i] = Mathf.Max(0f, bodyList[i].position.y - groundY);
         }
         UdonSharpEditorUtility.CopyProxyToUdon(sh);
         var ub = UdonSharpEditorUtility.GetBackingUdonBehaviour(sh);
