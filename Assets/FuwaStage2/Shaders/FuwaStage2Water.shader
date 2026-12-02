@@ -29,6 +29,8 @@ Shader "FuwaStage2/Water"
         [Toggle] _Radial ("Radial From Spring", Float) = 0
         _RadialCenter ("Spring Center (world x, z)", Vector) = (0, 0, 0, 0)
         _RadialSpeed ("Radial Speed (m/s)", Float) = 0.45
+        // プレイヤー・ふわふわ・まもののうそ影を水面にも（FuwaPlayerBlob.cginc）。影の位置は川底なので、川底からこの高さまでの水面に落とす（いちばん深い滝つぼが 2.5m）
+        _BlobUpTol ("Fake Shadow: water surface up to (m above bed)", Float) = 3.5
     }
     SubShader
     {
@@ -42,8 +44,10 @@ Shader "FuwaStage2/Water"
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
             #include "FuwaStage2WaterCommon.cginc"
+            #include "../../FuwaCourse/Shaders/FuwaPlayerBlob.cginc"
 
             fixed4 _Deep, _Shallow, _Foam, _OpenDeep, _OpenShallow;
+            float _BlobUpTol;
             float _FoamWidth, _DeepWidth, _FlowSpeed, _StreakScale, _StreakStrength, _Sparkle, _Ribbon, _OpenFade, _OpenDeepWidth, _Radial, _RadialSpeed;
             float4 _RadialCenter;
 
@@ -120,6 +124,7 @@ Shader "FuwaStage2/Water"
                 float fw = _FoamWidth * (0.7 + 0.3 * sin((along + across) * 3.0 + _Time.y * 1.2));
                 // uv3.x＝ふちの泡を消す量（あふれ口：水がそのまま滝へこぼれる所は泡の線を出さない。2026-10-27 てじゃ「この滝のとこだけ白いフチけしたい」）
                 col = lerp(col, _Foam.rgb, (1 - smoothstep(fw * 0.5, fw, edge)) * (1 - saturate(i.nofoam)));
+                FUWA_APPLY_PLAYER_BLOB_WATER(col, i.wp, _BlobUpTol)
                 fixed4 c = fixed4(col, 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;

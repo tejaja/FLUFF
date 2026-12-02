@@ -40,19 +40,21 @@ half FuwaBlobOne(float3 wp, float4 b, float4 q, float4 prm)
     return a * q.w;
 }
 
-// 影の色へ寄せる
-float3 FuwaBlobApply(float3 c, float3 wp, float3 wn, bool add)
+// 影の色へ寄せる。upTol > 0 なら「足元の地面から上の許し」をその高さまで広げる（水面用：線は水を素通りして川底に当たるので、水面は川底より上にある）
+float3 FuwaBlobApplyT(float3 c, float3 wp, float3 wn, bool add, float upTol)
 {
     #if !defined(SHADER_API_MOBILE)
     half up = smoothstep(0.55, 0.85, wn.y);
     if (up <= 0) return c;
+    float4 prmP = _UdonFuwaPBParam, prmB = _UdonFuwaBBParam;
+    if (upTol > 0) { prmP.z = max(prmP.z, upTol); prmB.z = max(prmB.z, upTol); }
     // プレイヤー
     half sp = 0;
     int n = (int)min(_UdonFuwaPBCount, 16);
     [loop] for (int k = 0; k < 16; k++)
     {
         if (k >= n) break;
-        half a = FuwaBlobOne(wp, _UdonFuwaPB[k], _UdonFuwaPQ[k], _UdonFuwaPBParam);
+        half a = FuwaBlobOne(wp, _UdonFuwaPB[k], _UdonFuwaPQ[k], prmP);
         sp = 1 - (1 - sp) * (1 - a);
     }
     // ふわふわ・銃
@@ -61,7 +63,7 @@ float3 FuwaBlobApply(float3 c, float3 wp, float3 wn, bool add)
     [loop] for (int j = 0; j < 16; j++)
     {
         if (j >= n) break;
-        half a = FuwaBlobOne(wp, _UdonFuwaBB[j], _UdonFuwaBQ[j], _UdonFuwaBBParam);
+        half a = FuwaBlobOne(wp, _UdonFuwaBB[j], _UdonFuwaBQ[j], prmB);
         sb = 1 - (1 - sb) * (1 - a);
     }
     // まもの
@@ -69,11 +71,11 @@ float3 FuwaBlobApply(float3 c, float3 wp, float3 wn, bool add)
     [loop] for (int e = 0; e < 16; e++)
     {
         if (e >= n) break;
-        half a = FuwaBlobOne(wp, _UdonFuwaEB[e], _UdonFuwaEQ[e], _UdonFuwaBBParam);
+        half a = FuwaBlobOne(wp, _UdonFuwaEB[e], _UdonFuwaEQ[e], prmB);
         sb = 1 - (1 - sb) * (1 - a);
     }
-    sb = 1 - (1 - sb) * (1 - FuwaBlobOne(wp, _UdonFuwaLB, _UdonFuwaLQ, _UdonFuwaBBParam));
-    sb = 1 - (1 - sb) * (1 - FuwaBlobOne(wp, _UdonFuwaGB, _UdonFuwaGQ, _UdonFuwaBBParam));
+    sb = 1 - (1 - sb) * (1 - FuwaBlobOne(wp, _UdonFuwaLB, _UdonFuwaLQ, prmB));
+    sb = 1 - (1 - sb) * (1 - FuwaBlobOne(wp, _UdonFuwaGB, _UdonFuwaGQ, prmB));
     sp *= up; sb *= up;
     if (add) return c * (1 - sp) * (1 - sb);   // 点光源の足し算のパスは暗くするだけ
     c = lerp(c, _UdonFuwaPBColor.rgb, sp);
@@ -82,6 +84,10 @@ float3 FuwaBlobApply(float3 c, float3 wp, float3 wn, bool add)
     return c;
 }
 
+float3 FuwaBlobApply(float3 c, float3 wp, float3 wn, bool add) { return FuwaBlobApplyT(c, wp, wn, add, 0); }
+
+// 水面（FuwaStage2/Water。2026-12-02 てじゃ「川に影出ないのどうにかできんかな」）。水には当たり判定がなく、影の位置は川底なので、川底から upTol m 上までの水面に落とす
+#define FUWA_APPLY_PLAYER_BLOB_WATER(c, wp, upTol) { c = FuwaBlobApplyT(c, wp, float3(0, 1, 0), false, upTol); }
 #define FUWA_APPLY_PLAYER_BLOB(c, wp, wn) { c = FuwaBlobApply(c, wp, wn, false); }
 #define FUWA_APPLY_PLAYER_BLOB_ADD(c, wp, wn) { c = FuwaBlobApply(c, wp, wn, true); }
 
