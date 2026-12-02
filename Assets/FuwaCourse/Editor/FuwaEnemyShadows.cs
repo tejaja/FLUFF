@@ -1,6 +1,8 @@
 ﻿using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UdonSharp;
+using UdonSharpEditor;
 
 // まものの足元の丸い影（2026-10-09 てじゃ「まものの影がない」）。ふわふわ・プレイヤーと同じ FuwaCourse/BlobDecal の見えない箱。
 // 箱は見た目（visual）の子にするので、倒されて見た目が消えると影も消える。巣にもぐると箱より上に地面が来て影が出ない。
@@ -61,7 +63,7 @@ public static class FuwaEnemyShadows
         foreach (var m in Object.FindObjectsOfType<FuwaMama>(true)) Add(m.transform, m.visual);
         foreach (var d in Object.FindObjectsOfType<FuwaDemoMonster>(true)) Add(d.transform, d.transform.Find("Body"));
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
-        return "まものの影 " + n + "体: " + log;
+        return "まものの影 " + n + "体: " + log + " / " + SetupGroundShadows();
     }
 
     // スマホ・Quest（深度なしの BlobDecal）用：箱のメッシュの uv2 に地面の世界の高さを入れる（uv2=(地面の y, 2)。ふつうの Cube の uv2 はライトマップ用 0〜1 なので 2 で見分ける）。
@@ -97,5 +99,45 @@ public static class FuwaEnemyShadows
         AssetDatabase.SaveAssets();
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         return "まものの影 " + n + " 個に地面の高さ";
+    }
+    // PC は地面のシェーダーで描く（FuwaEnemyGroundShadows、2026-12-02）。今ある箱 Shadow から、見た目・直径・地面までの高さを集めて渡す。
+    // 箱を作り直したら（Run）自動でかけ直す。本体（Udon）は作り直さず中身だけ入れかえる（ネットワークIDの一覧に消えた物が残るとビルドが止まる）
+    [MenuItem("FuwaCourse/まものの影：地面シェーダー方式（PC）をつなぎ直す")]
+    public static void SetupGroundMenu() { Debug.Log(SetupGroundShadows()); }
+    public static string SetupGroundShadows()
+    {
+        string path = "Assets/FuwaCourse/Scripts/FuwaEnemyGroundShadows.asset";
+        if (AssetDatabase.LoadAssetAtPath<UdonSharpProgramAsset>(path) == null)
+        {
+            var prog = ScriptableObject.CreateInstance<UdonSharpProgramAsset>();
+            prog.sourceCsScript = AssetDatabase.LoadAssetAtPath<MonoScript>("Assets/FuwaCourse/Scripts/FuwaEnemyGroundShadows.cs");
+            AssetDatabase.CreateAsset(prog, path); AssetDatabase.SaveAssets();
+        }
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(MatPath);
+        var boxes = Object.FindObjectsOfType<MeshRenderer>(true).Where(r => r.sharedMaterial == mat && r.name == "Shadow" && r.transform.parent != null)
+            .OrderBy(r => r.transform.root.name).ThenBy(r => r.transform.parent.parent != null ? r.transform.parent.parent.name : "").ToArray();
+        var sys = Object.FindObjectsOfType<Transform>(true).First(t => t.name == "FuwaSystem" && t.parent == null);
+        var ht = sys.Find("EnemyGroundShadows");
+        var go = ht != null ? ht.gameObject : new GameObject("EnemyGroundShadows");
+        go.transform.SetParent(sys, false);
+        GameObjectUtility.SetStaticEditorFlags(go, 0);
+        var sh = go.GetComponent<FuwaEnemyGroundShadows>();
+        if (sh == null) sh = UdonSharpUndo.AddComponent<FuwaEnemyGroundShadows>(go);
+        int n = boxes.Length;
+        sh.bodies = new Transform[n]; sh.boxes = new Renderer[n]; sh.sizes = new float[n]; sh.restGaps = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            var b = boxes[i];
+            float groundY = b.transform.position.y - (ShadowAbove - ShadowBelow) * 0.5f;
+            sh.bodies[i] = b.transform.parent; sh.boxes[i] = b;
+            sh.sizes[i] = b.transform.lossyScale.x;
+            sh.restGaps[i] = Mathf.Max(0f, b.transform.parent.position.y - groundY);
+        }
+        UdonSharpEditorUtility.CopyProxyToUdon(sh);
+        var ub = UdonSharpEditorUtility.GetBackingUdonBehaviour(sh);
+        if (ub != null) { var so = new SerializedObject(ub); so.FindProperty("_syncMethod").intValue = (int)VRC.SDKBase.Networking.SyncType.None; so.ApplyModifiedPropertiesWithoutUndo(); }
+        EditorUtility.SetDirty(sh);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sys.gameObject.scene);
+        return "地面シェーダー方式のまものの影 " + n + " 体";
     }
 }

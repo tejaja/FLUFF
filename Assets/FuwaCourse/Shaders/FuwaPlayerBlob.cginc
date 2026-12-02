@@ -4,6 +4,7 @@
 //  プレイヤー（FuwaPlayerShadows）  _UdonFuwaPB[16] / _UdonFuwaPQ[16] / _UdonFuwaPBCount
 //  同期ふわふわ（FuwaSharedBallShadows） _UdonFuwaBB[16] / _UdonFuwaBQ[16] / _UdonFuwaBBCount
 //  自分のふわふわ（FuwaGroundMarker）・自分の銃（FuwaGunShadows）  _UdonFuwaLB/_UdonFuwaLQ、_UdonFuwaGB/_UdonFuwaGQ（1個ずつ、濃さ0で無し）
+//  まもの（FuwaEnemyGroundShadows、2026-12-02 てじゃ「まものの影は確かにきになるね」） _UdonFuwaEB[16] / _UdonFuwaEQ[16] / _UdonFuwaEBCount（色・ぼかしはふわふわと同じ）
 //  B = (x, 地面の高さ, z, 横の半径)、Q = (前の向き x, z, 前後の長さ/横幅, 濃さ)
 //  色：_UdonFuwaPBColor（プレイヤー）・_UdonFuwaBBColor（ほか）、ぼかし：_UdonFuwaPBParam・_UdonFuwaBBParam = (薄くし始める所, カーブ, 上の段の許し m, 下の段の許し m)
 // スマホ・Quest は今までの BlobDecal の深度なし版のまま（ここは何もしない）。
@@ -16,6 +17,9 @@ float _UdonFuwaPBCount;
 float4 _UdonFuwaBB[16];
 float4 _UdonFuwaBQ[16];
 float _UdonFuwaBBCount;
+float4 _UdonFuwaEB[16];
+float4 _UdonFuwaEQ[16];
+float _UdonFuwaEBCount;
 float4 _UdonFuwaLB, _UdonFuwaLQ, _UdonFuwaGB, _UdonFuwaGQ;
 float4 _UdonFuwaPBColor, _UdonFuwaBBColor;
 float4 _UdonFuwaPBParam, _UdonFuwaBBParam;
@@ -58,6 +62,14 @@ float3 FuwaBlobApply(float3 c, float3 wp, float3 wn, bool add)
     {
         if (j >= n) break;
         half a = FuwaBlobOne(wp, _UdonFuwaBB[j], _UdonFuwaBQ[j], _UdonFuwaBBParam);
+        sb = 1 - (1 - sb) * (1 - a);
+    }
+    // まもの
+    n = (int)min(_UdonFuwaEBCount, 16);
+    [loop] for (int e = 0; e < 16; e++)
+    {
+        if (e >= n) break;
+        half a = FuwaBlobOne(wp, _UdonFuwaEB[e], _UdonFuwaEQ[e], _UdonFuwaBBParam);
         sb = 1 - (1 - sb) * (1 - a);
     }
     sb = 1 - (1 - sb) * (1 - FuwaBlobOne(wp, _UdonFuwaLB, _UdonFuwaLQ, _UdonFuwaBBParam));
