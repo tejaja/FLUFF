@@ -1185,6 +1185,9 @@ public class FuwaBall : UdonSharpBehaviour
         VRCPlayerApi player = Networking.LocalPlayer;
         if (player != null) { player.SetVelocity(Vector3.zero); _missPos = player.GetPosition(); _hasMissPos = true; }
         _missPending = true;
+        // 2026-12-02 てじゃ「おまけのあしあと、さいしょうアウトがプレイヤー落下をカウントしてないかも」：自分が落ちたのもアウト1回に数える
+        //（ふわふわのアウトは _missPending 中は Fail で数えないので、二重にはならない）
+        if (_running) _runOuts++;
         ShowMessage(english ? messageEn : messageJa, 1.8f);
         PlaySfx(sfxFell);
         if (fade != null) fade.Play(0.1f, 0.3f, 0.15f, 0.35f);
@@ -1199,6 +1202,7 @@ public class FuwaBall : UdonSharpBehaviour
         if (_resetAt > 0f && _teleportOnReset) { _fallLockUntil = _resetAt + 0.5f; return true; }   // ふわふわのアウトでもう戻す途中（2回リスポンしない）
         _fallLockUntil = Time.time + 1.7f;
         _missPending = true;
+        if (_running) _runOuts++;   // トゲに刺さったのもアウト1回（2026-12-02）
         ShowMessage(english ? messageEn : messageJa, 2f);
         PlaySfx(sfxSpike);
         VRCPlayerApi player = Networking.LocalPlayer;
