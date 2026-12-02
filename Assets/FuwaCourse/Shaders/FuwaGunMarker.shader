@@ -13,6 +13,9 @@ Shader "FuwaCourse/GunMarker"
     SubShader
     {
         Tags { "Queue"="Geometry" "RenderType"="Opaque" "DisableBatching"="True" }
+        // ▼は深度テクスチャに入らない（ShadowCasterなし）ので、うそ影・泡の影が奥の地面から▼の上に描かれてしまう。
+        // ふわふわと同じステンシル64番の印をつけて、影のデカール（BlobDecal・BubbleShadow）に塗らせない
+        Stencil { Ref 64 ReadMask 64 WriteMask 64 Comp Always Pass Replace }
         Pass
         {
             CGPROGRAM
