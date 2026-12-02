@@ -140,4 +140,50 @@ public static class FuwaEnemyShadows
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sys.gameObject.scene);
         return "地面シェーダー方式のまものの影 " + n + " 体";
     }
+    // まものの部品か（本物の影は出さない。うそ影だけ）
+    public static bool IsMonsterPart(Transform t)
+    {
+        return t.GetComponentInParent<FuwaEnemy>(true) != null || t.GetComponentInParent<FuwaMama>(true) != null || t.GetComponentInParent<FuwaDemoMonster>(true) != null;
+    }
+
+    // まものの本物の影をやめる（2026-12-02 てじゃ「うそかげに目が飛び出てる分の影があるのがいらない」「ママも」）。
+    // 「焼きをやめる」で目・体が近くだけ影（SmallShadows）や遠いと影オフ（FarShadows）に入り、近くで本物の影がオンになって、うそ影の丸から目の形がはみ出していた。
+    // 全部の影の切り替え（FuwaFarShadows・FuwaTierShadows）の一覧から外して、影オフにする。何度押してもよい
+    [MenuItem("FuwaCourse/まものの影：本物の影をやめる（うそ影だけに）")]
+    public static void NoRealShadowMenu() { Debug.Log(NoRealShadows()); }
+    public static string NoRealShadows()
+    {
+        var log = new System.Text.StringBuilder("[まものの本物の影をやめる] ");
+        int off = 0;
+        var parts = new System.Collections.Generic.HashSet<Renderer>();
+        foreach (var r in Object.FindObjectsOfType<Renderer>(true))
+        {
+            if (!r.gameObject.scene.IsValid() || !IsMonsterPart(r.transform)) continue;
+            parts.Add(r);
+            if (r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.Off) { Undo.RecordObject(r, "no real shadow"); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; EditorUtility.SetDirty(r); off++; }
+        }
+        log.Append("影オフ " + off + " ");
+        T[] Keep<T>(T[] a, bool[] k, int n) => a != null && a.Length == n ? a.Where((x, i) => k[i]).ToArray() : a;
+        foreach (var fs in Resources.FindObjectsOfTypeAll<FuwaFarShadows>().Where(x => x && x.gameObject.scene.IsValid() && !EditorUtility.IsPersistent(x) && x.targets != null))
+        {
+            int n = fs.targets.Length; var k = fs.targets.Select(r => !(r && parts.Contains(r))).ToArray();
+            int rm = k.Count(b => !b); if (rm == 0) continue;
+            Undo.RecordObject(fs, "no real shadow");
+            fs.targets = Keep(fs.targets, k, n); fs.centers = Keep(fs.centers, k, n); fs.radii = Keep(fs.radii, k, n); fs.targetStage = Keep(fs.targetStage, k, n);
+            UdonSharpEditorUtility.CopyProxyToUdon(fs); EditorUtility.SetDirty(fs);
+            log.Append(fs.name + " -" + rm + " ");
+        }
+        foreach (var ts in Resources.FindObjectsOfTypeAll<FuwaTierShadows>().Where(x => x && x.gameObject.scene.IsValid() && !EditorUtility.IsPersistent(x) && x.targets != null))
+        {
+            int n = ts.targets.Length; var k = ts.targets.Select(r => !(r && parts.Contains(r))).ToArray();
+            int rm = k.Count(b => !b); if (rm == 0) continue;
+            Undo.RecordObject(ts, "no real shadow");
+            ts.targets = Keep(ts.targets, k, n); ts.centers = Keep(ts.centers, k, n); ts.radii = Keep(ts.radii, k, n); ts.tiers = Keep(ts.tiers, k, n);
+            UdonSharpEditorUtility.CopyProxyToUdon(ts); EditorUtility.SetDirty(ts);
+            log.Append(ts.name + " -" + rm + " ");
+        }
+        log.Append(FuwaFarShadowsStageFix.Run());
+        UnityEditor.SceneManagement.EditorSceneManager.MarkAllScenesDirty();
+        return log.ToString();
+    }
 }

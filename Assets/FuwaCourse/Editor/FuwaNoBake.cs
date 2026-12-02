@@ -49,6 +49,8 @@ public static class FuwaNoBake
             unflag++;
             // 影：今影を出していない物はそのまま。出している物は影の切り替えに入れる（もう入っていればそのまま）
             if (r.shadowCastingMode != ShadowCastingMode.On || listed.Contains(r)) continue;
+            // まもの（FuwaEnemy・FuwaMama・FuwaDemoMonster）は本物の影を出さない（うそ影だけ。2026-12-02 てじゃ「うそかげに目が飛び出てる分の影があるのがいらない」）
+            if (FuwaEnemyShadows.IsMonsterPart(r.transform)) { r.shadowCastingMode = ShadowCastingMode.Off; continue; }
             if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) continue;
             var b = r.bounds; float m = Mathf.Max(b.size.x, b.size.y, b.size.z);
             if (m < SmallSize) { r.shadowCastingMode = ShadowCastingMode.Off; addS.Add(r); } else addF.Add(r);
