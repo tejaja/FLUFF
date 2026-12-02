@@ -26,6 +26,7 @@ Shader "FuwaCourse/HotSpring"
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
             #include "UnityCG.cginc"
+            #include "FuwaPlayerBlob.cginc"
 
             fixed4 _Deep, _Shallow, _Foam;
             float _FoamWidth, _RippleFreq, _RippleSpeed, _RippleStrength, _Sparkle;
@@ -66,6 +67,8 @@ Shader "FuwaCourse/HotSpring"
                 float fw = _FoamWidth * (0.75 + 0.25 * sin(i.uv.y * 6.2832 * 7 + _Time.y * 0.8));
                 float foam = smoothstep(1 - fw, 1 - fw * 0.4, r);
                 col = lerp(col, _Foam.rgb, foam);
+                // プレイヤー・ふわふわ・まもののうそ影（FuwaPlayerBlob.cginc。2026-12-02 てじゃ「温泉も直して」）。温泉は底から 6〜10cm 上なので地面と同じ許しで届く
+                FUWA_APPLY_PLAYER_BLOB(col, i.wp, float3(0, 1, 0))
                 fixed4 c = fixed4(col, 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
