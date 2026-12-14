@@ -11755,7 +11755,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 816ffd34f1b5c6a4eb0513db8a547d4f, type: 2}
-  - {fileID: 2100000, guid: ce27b653a857a404ab306c5b3181b2d7, type: 2}
+  - {fileID: 2100000, guid: 955a3b02be68d3846b39c5089d8a7180, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -35229,6 +35229,7 @@ MonoBehaviour:
   fadeHold: 0.15
   fadeInTime: 0.35
   fallSound: {fileID: 0}
+  copters: []
 --- !u!114 &7244195113090403833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -35245,6 +35246,7 @@ MonoBehaviour:
   interactText: Use
   interactTextGO: {fileID: 0}
   proximity: 2
+  OutlineRenderers: []
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
@@ -40887,6 +40889,7 @@ MonoBehaviour:
   interactText: "\u9283\u3092\u547C\u3076"
   interactTextGO: {fileID: 0}
   proximity: 2
+  OutlineRenderers: []
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
@@ -41029,6 +41032,7 @@ MonoBehaviour:
   interactText: Use
   interactTextGO: {fileID: 0}
   proximity: 2
+  OutlineRenderers: []
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
@@ -41858,6 +41862,10 @@ MonoBehaviour:
     SerializationNodes: []
   _udonSharpBackingUdonBehaviour: {fileID: 6001845436541735061}
   ball: {fileID: 0}
+  copterSafe: 0
+  debugFly: {fileID: 0}
+  minFeetY: -100000
+  copters: []
 --- !u!114 &6001845436541735061
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41874,6 +41882,7 @@ MonoBehaviour:
   interactText: Use
   interactTextGO: {fileID: 0}
   proximity: 2
+  OutlineRenderers: []
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
@@ -41909,11 +41918,22 @@ MonoBehaviour:
   stickTime: 0.6
   holeCenter: {fileID: 0}
   holeRadius: 0.8
+  holeBallFit: 0
+  holeHalfLen: 0
   playerSlow: 1
   playerSlowLinger: 0.6
   baseWalk: 2
   baseRun: 4
   baseStrafe: 2
+  copterSafe: 0
+  debugFly: {fileID: 0}
+  copters: []
+  tearWhenBig: 0
+  tearHide: []
+  tearBurst: {fileID: 0}
+  tearSound: {fileID: 0}
+  tearMend: 4
+  smallPasses: 0
 --- !u!114 &5149310182509083671
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41930,6 +41950,7 @@ MonoBehaviour:
   interactText: Use
   interactTextGO: {fileID: 0}
   proximity: 2
+  OutlineRenderers: []
   SynchronizePosition: 0
   AllowCollisionOwnershipTransfer: 0
   Reliable: 0
